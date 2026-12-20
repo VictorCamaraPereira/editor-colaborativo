@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoTexto — editor colaborativo</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231d2733'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='%23faf6ef' font-family='Georgia'%3EC%3C/text%3E%3Ccircle cx='76' cy='26' r='10' fill='%23e4572e'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="logo">Co<span>Texto</span><i class="logo-dot"></i></div>
+    <p class="tagline">Escreva junto, ao mesmo tempo, sem perder nenhuma letra.</p>
+    <form id="auth-form">
+      <label>Usuário <input id="auth-username" autocomplete="username" required placeholder="victor"></label>
+      <label id="auth-name-wrap" hidden>Seu nome <input id="auth-name" autocomplete="name" placeholder="Victor"></label>
+      <label>Senha <input id="auth-password" type="password" autocomplete="current-password" required placeholder="••••••"></label>
+      <p id="auth-error" class="error" hidden></p>
+      <button id="auth-submit" type="submit" class="btn primary big">Entrar</button>
+    </form>
+    <button id="auth-toggle" class="link-btn" type="button">Ainda não tenho conta — cadastrar</button>
+    <div class="demo-box">
+      <strong>Pra testar rápido</strong> (senha <code>123456</code> pra todos):
+      <div class="demo-users">
+        <button type="button" data-demo="victor">victor · dono</button>
+        <button type="button" data-demo="ana">ana · editora</button>
+        <button type="button" data-demo="leo">leo · leitor</button>
+      </div>
+      <small>Abra em duas abas com contas diferentes e digite nos dois lados.</small>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="app-screen" hidden>
+  <aside class="sidebar">
+    <div class="logo small">Co<span>Texto</span><i class="logo-dot"></i></div>
+    <div class="me">
+      <span id="me-avatar" class="avatar"></span>
+      <div><strong id="me-name"></strong><small id="me-username"></small></div>
+      <button id="logout" class="link-btn" type="button">sair</button>
+    </div>
+    <button id="new-doc" class="btn primary" type="button">+ Novo documento</button>
+    <nav id="doc-list" class="doc-list"></nav>
+    <p class="sidebar-foot">CRDT + WebSocket feitos na mão,<br>sem biblioteca nenhuma.</p>
+  </aside>
+
+  <main class="main">
+    <div id="empty-state" class="empty-state">
+      <h2>Nenhum documento aberto</h2>
+      <p>Escolha um documento na lista ou crie um novo pra começar a escrever junto.</p>
+    </div>
+
+    <div id="editor-wrap" hidden>
+      <header class="toolbar">
+        <input id="doc-title" class="doc-title" maxlength="120" aria-label="Título do documento">
+        <span id="role-badge" class="badge"></span>
+        <span id="conn-status" class="conn" title="Estado da conexão"></span>
+        <div class="spacer"></div>
+        <div id="presence" class="presence" title="Quem está no documento agora"></div>
+        <button id="btn-share" class="btn" type="button">Compartilhar</button>
+        <button id="btn-history" class="btn" type="button">Histórico</button>
+        <button id="btn-comments" class="btn" type="button">Comentários <span id="comment-count" class="pill" hidden></span></button>
+      </header>
+
+      <div class="work-area">
+        <div class="paper-wrap">
+          <div class="paper">
+            <div id="backdrop" class="backdrop" aria-hidden="true"><pre id="backdrop-text"></pre></div>
+            <textarea id="editor" spellcheck="false" placeholder="Comece a escrever…"></textarea>
+          </div>
+          <footer class="statusbar">
+            <span id="stat-rev"></span>
+            <span id="stat-words"></span>
+            <span id="stat-cursor"></span>
+            <span id="readonly-note" class="readonly-note" hidden>Você é leitor: pode ler e comentar, mas não editar.</span>
+          </footer>
+        </div>
+
+        <aside id="comments-panel" class="comments-panel" hidden>
+          <h3>Comentários</h3>
+          <div id="comments-list" class="comments-list"></div>
+          <form id="comment-form">
+            <p id="comment-quote" class="comment-quote" hidden></p>
+            <textarea id="comment-input" rows="3" maxlength="1000" placeholder="Comentar… (selecione um trecho do texto pra citar)"></textarea>
+            <button class="btn primary" type="submit">Comentar</button>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ MODAIS ============ -->
+<div id="share-modal" class="modal-backdrop" hidden>
+  <div class="modal">
+    <h3>Compartilhar documento</h3>
+    <div id="share-list"></div>
+    <form id="share-form">
+      <input id="share-username" placeholder="usuário (precisa já ter conta)" required>
+      <select id="share-role">
+        <option value="editor">editor — pode editar</option>
+        <option value="leitor">leitor — só lê e comenta</option>
+      </select>
+      <button class="btn primary" type="submit">Adicionar</button>
+    </form>
+    <p id="share-error" class="error" hidden></p>
+    <div class="modal-actions">
+      <button id="btn-delete-doc" class="btn danger" type="button">Apagar documento</button>
+      <button class="btn modal-close" type="button">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div id="history-modal" class="modal-backdrop" hidden>
+  <div class="modal wide">
+    <h3>Histórico de versões</h3>
+    <div class="history-cols">
+      <div id="history-list" class="history-list"></div>
+      <div class="history-preview">
+        <pre id="history-text">Selecione uma versão pra ver o texto dela.</pre>
+        <button id="btn-restore" class="btn primary" type="button" hidden>Restaurar esta versão</button>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn modal-close" type="button">Fechar</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/shared/crdt.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

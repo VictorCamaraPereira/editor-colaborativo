@@ -1,0 +1,1 @@
+{"description":"Editor colaborativo em tempo real educacional: CRDT e WebSocket implementados na mão, Node sem nenhuma dependência externa.","engines":{"node":">=18"},"name":"cotexto-editor-colaborativo","private":true,"scripts":{"start":"node server.js","test":"node test/run-tests.js"},"version":"1.0.0"}
